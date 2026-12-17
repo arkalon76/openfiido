@@ -25,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: "17"
       # Also checks that gradle-wrapper.jar is an official Gradle release.
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       - name: Normal build (no speed-limit switch)
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
       - name: Restricted build tests
