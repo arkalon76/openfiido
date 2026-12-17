@@ -1,0 +1,53 @@
+# Test fixture only: an invented protocol to exercise the scanner offline.
+name: sample
+device: {name_patterns: ["^SAMPLE"]}
+channels:
+  uart: {service: "FFE0", write: "FFE1", notify: "FFE2"}
+framing:
+  parts:
+    - {name: header, const: "3A"}
+    - {name: cmd, size: 1}
+    - {name: len, size: 1, of: payload}
+    - {name: payload}
+    - {name: checksum, algorithm: sum8, over: [cmd, len, payload]}
+    - {name: tail, const: "0D0A"}
+commands:
+  get_status: {kind: query, frame: {cmd: 0x01}, response: {match: {cmd: 0x81}, timeout: 1}}
+  get_missing: {kind: query, frame: {cmd: 0x05}, response: {match: {cmd: 0x85}, timeout: 0.3}}
+  set_assist:
+    kind: set
+    frame: {cmd: 0x10}
+    params: [{name: level, type: u8, min: 0, max: 5}]
+  flash: {kind: ota, frame: {cmd: 0xF0}}
+messages:
+  status:
+    match: {cmd: 0x81}
+    fields:
+      - {name: speed, offset: 0, type: u16le, scale: 0.1, unit: km/h}
+      - {name: battery, offset: 2, type: u8, unit: "%"}
+      - {name: light, offset: 3, type: bit, bit: 0}
+probe:
+  field: cmd
+  frame: {}
+  range: [0x00, 0x0F]
+  skip: [0x10]
+safety:
+  forbidden_services: ["FE59"]
+mock:
+  name: SAMPLE-T2
+  services:
+    - uuid: "180A"
+      characteristics: [{uuid: "2A29", properties: [read], value: "Sample Co", text: true}]
+    - uuid: "FFE0"
+      characteristics:
+        - {uuid: "FFE1", properties: [write-without-response]}
+        - {uuid: "FFE2", properties: [notify]}
+    - uuid: "FE59"
+      characteristics: [{uuid: "8EC90003-F315-4F60-9FB8-838830DAEA50", properties: [write, indicate]}]
+  period: 0.1
+  periodic:
+    - char: "FFE2"
+      frames: ["3A 81 04 64 00 50 01 3A 0D 0A", "3A 81 04 6E 00 50 01 44 0D 0A"]
+  replies:
+    - {request: "3A 01 00 01", reply: "3A 81 04 64 00 50 00 39 0D 0A"}
+    - {request: "3A 07 00", reply: "3A 87 01 2A B2 0D 0A"}

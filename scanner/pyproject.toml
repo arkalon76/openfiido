@@ -1,0 +1,31 @@
+[project]
+name = "fiidoscan"
+version = "0.1.0"
+description = "Explore and verify the Fiido e-bike BLE protocol"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+authors = [
+    { name = "Kenth Fagerlund" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "bleak>=3.0.2",
+    "pyyaml>=6.0.3",
+    "rich>=15.0.0",
+]
+
+[project.scripts]
+fiidoscan = "fiidoscan:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.4.1.post1",
+]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"

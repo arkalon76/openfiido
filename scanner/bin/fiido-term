@@ -1,0 +1,17 @@
+#!/bin/zsh
+# Run fiidoscan in Terminal.app (which can be granted Bluetooth access by
+# macOS) and record the session to logs/last-run.txt.
+#   bin/fiido-term gatt
+#   bin/fiido-term monitor
+set -e
+here=${0:A:h:h}
+mkdir -p "$here/logs"
+cmdfile="$here/logs/.run.command"
+{
+  echo "#!/bin/zsh"
+  echo "cd ${(q)here}"
+  echo "script -q logs/last-run.txt uv run fiidoscan ${(j: :)${(q)@}}"
+  echo "echo; echo '[fiidoscan finished — you can close this window]'"
+} > "$cmdfile"
+chmod +x "$cmdfile"
+open -a Terminal "$cmdfile"

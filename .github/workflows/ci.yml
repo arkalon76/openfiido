@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      # Also checks that gradle-wrapper.jar is an official Gradle release.
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Normal build (no speed-limit switch)
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      - name: Restricted build tests
+        run: ./gradlew --no-daemon -Popenfiido.restricted=true testDebugUnitTest
+
+  macos:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Normal build tests
+        run: swift test
+      - name: Restricted build tests
+        run: swift test -Xswiftc -DOPENFIIDO_RESTRICTED
+      - name: App builds
+        run: swift build --product OpenFiido
+
+  scanner:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: scanner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Tests
+        run: uv run --frozen pytest -q

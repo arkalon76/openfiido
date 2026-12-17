@@ -1,0 +1,1439 @@
+{
+ "name": "fiido-fd",
+ "version": 0.2,
+ "models": [
+  "T2 2025",
+  "C11 Pro",
+  "M1 Pro 2025",
+  "C11",
+  "Air (FEA0 profile)"
+ ],
+ "device": {
+  "name_patterns": [
+   "^Fiido_(?!S3)",
+   "^FIIDO"
+  ],
+  "advertised_service": "c3e60203-e966-1000-8000-be99c223df6a",
+  "manufacturer_id": 89,
+  "pairing": "none"
+ },
+ "channels": {
+  "fd": {
+   "service": "00010203-0405-0607-0809-0a0b0c0dffe0",
+   "notify": "00010203-0405-0607-0809-0a0b0c0dffe1",
+   "write": "00010203-0405-0607-0809-0a0b0c0dffe2",
+   "write_response": false
+  }
+ },
+ "alt_channels": {
+  "air": {
+   "service": "c3e6fea0-e966-1000-8000-be99c223df6a",
+   "notify": "c3e6fea2-e966-1000-8000-be99c223df6a",
+   "write": "c3e6fea1-e966-1000-8000-be99c223df6a"
+  }
+ },
+ "framing": {
+  "parts": [
+   {
+    "name": "header",
+    "const": "46 64"
+   },
+   {
+    "name": "type",
+    "size": 1
+   },
+   {
+    "name": "n",
+    "size": 1,
+    "of": "payload",
+    "except_when": {
+     "type": 85
+    }
+   },
+   {
+    "name": "addr",
+    "size": 1
+   },
+   {
+    "name": "payload"
+   },
+   {
+    "name": "checksum",
+    "algorithm": "xor8"
+   }
+  ]
+ },
+ "register_space": {
+  "address_field": "addr",
+  "count_field": "n",
+  "read": {
+   "type": 85
+  },
+  "reply_match": {
+   "type": 170
+  },
+  "max_read": 53,
+  "write_types": [
+   170,
+   255
+  ]
+ },
+ "registers": {
+  "0": {
+   "name": "pattern_00",
+   "type": "hex",
+   "size": 9,
+   "status": "unknown",
+   "src": "T2",
+   "t2": "00 01 02 03 04 01 02 03 04"
+  },
+  "9": {
+   "name": "companion_mac",
+   "type": "hex",
+   "size": 6,
+   "status": "closed",
+   "sensitive": true,
+   "src": "B",
+   "note": "6-byte MAC of the proximity-unlock watch, 0x09-0x0E (overlaps the start of the handshake block). Hidden in sweeps and logs"
+  },
+  "13": {
+   "name": "handshake_block",
+   "type": "hex",
+   "size": 13,
+   "status": "verified-t2",
+   "src": "B,T2",
+   "note": "fixed test pattern 00 00 15 16 .. 25, same on T2 and C11 Pro; not needed"
+  },
+  "28": {
+   "name": "odometer_km",
+   "type": "u32be",
+   "scale": 0.1,
+   "unit": "km",
+   "range": [
+    0,
+    200000
+   ],
+   "status": "verified-t2",
+   "src": "A,B,T2",
+   "confidence": "high",
+   "t2": 255.0
+  },
+  "32": {
+   "name": "trip_km",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "km",
+   "range": [
+    0,
+    1000
+   ],
+   "status": "documented",
+   "src": "A,B",
+   "confidence": "high"
+  },
+  "34": {
+   "name": "speed_kmh",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "km/h",
+   "range": [
+    0,
+    100
+   ],
+   "status": "documented",
+   "src": "A,B,D",
+   "confidence": "high"
+  },
+  "36": {
+   "name": "battery_pct",
+   "type": "u8",
+   "unit": "%",
+   "range": [
+    0,
+    100
+   ],
+   "status": "verified-t2",
+   "src": "A,B,C,D,T2",
+   "confidence": "high",
+   "t2": 90,
+   "note": "T2 reports 10% steps matching the display bars"
+  },
+  "37": {
+   "name": "assist_levels",
+   "type": "u8",
+   "enum": {
+    "48": "3 levels",
+    "80": "5 levels",
+    "51": "3 levels",
+    "85": "5 levels"
+   },
+   "status": "verified-t2",
+   "src": "A,B,T2",
+   "confidence": "high",
+   "t2": 48
+  },
+  "38": {
+   "name": "assist_level",
+   "type": "u8",
+   "range": [
+    0,
+    5
+   ],
+   "status": "verified-t2",
+   "src": "A,B,C,D,T2",
+   "confidence": "high",
+   "t2": 1
+  },
+  "39": {
+   "name": "state",
+   "bits": {
+    "7": "power_on",
+    "6": "cruise",
+    "5": "speed_limit_flag",
+    "3": "headlight",
+    "1": "start_mode",
+    "0": "insensitivity"
+   },
+   "status": "verified-t2",
+   "src": "A,B,C,D,T2",
+   "confidence": "high for bits 7,5,3; low for 6,1,0",
+   "t2": 160
+  },
+  "40": {
+   "name": "display_flags",
+   "bits": {
+    "7": "mph",
+    "6": "show_total_km"
+   },
+   "src": "A,B",
+   "confidence": "high bit 7"
+  },
+  "42": {
+   "name": "status_flags",
+   "bits": {
+    "5": "brake",
+    "3": "charging"
+   },
+   "src": "B",
+   "confidence": "low"
+  },
+  "43": {
+   "name": "flags_2b",
+   "bits": {
+    "6": "bike_guard",
+    "5": "double_speed",
+    "1": "throttle_disabled"
+   },
+   "closed_bits": [
+    6
+   ],
+   "src": "A,B",
+   "confidence": "high bit 1",
+   "note": "bit 6 bike guard is closed. closed_bits (app): writes must leave these bits unchanged"
+  },
+  "44": {
+   "name": "flags_2c",
+   "bits": {
+    "7": "limit_6kmh_pas",
+    "6": "slow_mode",
+    "5": "unknown_5",
+    "4": "key_sound_off",
+    "0": "unknown_0"
+   },
+   "src": "A,B",
+   "confidence": "high",
+   "t2": 225
+  },
+  "45": {
+   "name": "capability_0",
+   "bits": {
+    "1": "torque_sensor",
+    "0": "energy_meter"
+   },
+   "src": "B",
+   "confidence": "medium"
+  },
+  "46": {
+   "name": "capability_1",
+   "type": "u8",
+   "src": "B"
+  },
+  "47": {
+   "name": "capability_2",
+   "type": "u8",
+   "src": "B"
+  },
+  "48": {
+   "name": "capability_3",
+   "bits": {
+    "5": "battery_hall_sensor"
+   },
+   "src": "B",
+   "confidence": "medium"
+  },
+  "49": {
+   "name": "capability_4",
+   "type": "u8",
+   "src": "B"
+  },
+  "50": {
+   "name": "capability_5",
+   "type": "u8",
+   "src": "B"
+  },
+  "51": {
+   "name": "capability_6",
+   "bits": {
+    "4": "can_to_battery"
+   },
+   "src": "B",
+   "confidence": "medium"
+  },
+  "52": {
+   "name": "capability_7",
+   "type": "u8",
+   "src": "B"
+  },
+  "56": {
+   "name": "sound",
+   "bits": {
+    "3": "horn_silent_hi",
+    "2": "horn_silent",
+    "1": "turn_right",
+    "0": "turn_left"
+   },
+   "src": "A,B",
+   "confidence": "high bits 3:2; turn bits low"
+  },
+  "57": {
+   "name": "flags_39",
+   "bits": {
+    "3": "auto_screen_off",
+    "1": "ring"
+   },
+   "src": "B",
+   "confidence": "low",
+   "note": "write with type FF only; bits 7:5 must be 0"
+  },
+  "60": {
+   "name": "speed_limit_kmh",
+   "type": "u8",
+   "status": "verified-t2",
+   "src": "A,B,T2",
+   "confidence": "high",
+   "t2": 6,
+   "note": "6, 25 or 100 (=none). T2: 6 with 0x27.5 and 0x2C.7 set = EU mode, throttle capped at 6 km/h"
+  },
+  "61": {
+   "name": "reg_3d",
+   "type": "u8",
+   "status": "unknown",
+   "src": "T2",
+   "t2": 4
+  },
+  "62": {
+   "name": "max_speed_kmh",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "km/h",
+   "status": "verified-t2",
+   "src": "A,T2",
+   "confidence": "medium-high",
+   "t2": 33.0
+  },
+  "64": {
+   "name": "avg_speed_kmh",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "km/h",
+   "src": "A",
+   "confidence": "medium-high"
+  },
+  "80": {
+   "name": "reg_50",
+   "type": "u8",
+   "status": "unknown",
+   "src": "T2",
+   "t2": 80
+  },
+  "81": {
+   "name": "reg_51",
+   "type": "u8",
+   "status": "unknown",
+   "src": "T2",
+   "t2": 90
+  },
+  "82": {
+   "name": "boost_level",
+   "type": "u8",
+   "src": "B,T2",
+   "confidence": "low",
+   "t2": 6
+  },
+  "87": {
+   "name": "display_brightness",
+   "type": "u8",
+   "src": "B",
+   "confidence": "low"
+  },
+  "88": {
+   "name": "guard_time_s",
+   "type": "u8",
+   "src": "B",
+   "confidence": "low"
+  },
+  "96": {
+   "name": "meter_hw_ver",
+   "type": "u8",
+   "src": "B"
+  },
+  "97": {
+   "name": "meter_sw_ver",
+   "type": "u8",
+   "src": "B"
+  },
+  "98": {
+   "name": "meter_resource_ver",
+   "type": "u8",
+   "src": "B"
+  },
+  "99": {
+   "name": "meter_mode",
+   "type": "ascii",
+   "size": 4,
+   "src": "B"
+  },
+  "103": {
+   "name": "meter_mode_data",
+   "type": "u8",
+   "src": "B"
+  },
+  "104": {
+   "name": "meter_agreement_ver",
+   "type": "u8",
+   "src": "B"
+  },
+  "105": {
+   "name": "meter_can_protocol_ver",
+   "type": "u8",
+   "src": "B"
+  },
+  "123": {
+   "name": "battery_hw_ver",
+   "type": "u8",
+   "src": "B"
+  },
+  "124": {
+   "name": "battery_sw_ver",
+   "type": "u8",
+   "src": "B"
+  },
+  "125": {
+   "name": "battery_capacity_ah",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "Ah",
+   "src": "B,T2",
+   "note": "placeholder: T2 returns 11.6 Ah / 48.0 V, same bytes as the C11 Pro"
+  },
+  "127": {
+   "name": "battery_nominal_v",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "V",
+   "src": "B"
+  },
+  "130": {
+   "name": "battery_voltage_v",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "V",
+   "src": "B"
+  },
+  "132": {
+   "name": "battery_current_a",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "A",
+   "src": "B"
+  },
+  "134": {
+   "name": "battery_failures",
+   "type": "u8",
+   "src": "B",
+   "note": "failure list bitmask? unknown"
+  },
+  "135": {
+   "name": "battery_manufacturer",
+   "type": "u8",
+   "src": "B"
+  },
+  "150": {
+   "name": "motor_version",
+   "type": "u8",
+   "src": "B"
+  },
+  "151": {
+   "name": "motor_magnetic",
+   "type": "u8",
+   "src": "B"
+  },
+  "152": {
+   "name": "motor_wire_count",
+   "type": "u8",
+   "src": "B"
+  },
+  "153": {
+   "name": "motor_magnet_count",
+   "type": "u8",
+   "src": "B"
+  },
+  "154": {
+   "name": "motor_reduction_ratio",
+   "type": "u8",
+   "scale": 0.1,
+   "src": "B"
+  },
+  "155": {
+   "name": "wheel_diameter_in",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "inch",
+   "status": "verified-t2",
+   "src": "B,T2",
+   "t2": 22.0
+  },
+  "157": {
+   "name": "motor_temp_c",
+   "type": "i16be",
+   "unit": "\u00b0C",
+   "status": "verified-t2",
+   "src": "B,T2",
+   "t2": 25
+  },
+  "159": {
+   "name": "motor_rated_power_w",
+   "type": "u16be",
+   "unit": "W",
+   "status": "verified-t2",
+   "src": "B,T2",
+   "t2": 750
+  },
+  "161": {
+   "name": "motor_byte_11",
+   "type": "u8",
+   "status": "unknown",
+   "src": "T2",
+   "t2": 16
+  },
+  "175": {
+   "name": "ctrl_hw_ver",
+   "type": "u8",
+   "src": "B"
+  },
+  "176": {
+   "name": "ctrl_sw_ver",
+   "type": "u8",
+   "src": "B,T2",
+   "t2": 180
+  },
+  "177": {
+   "name": "ctrl_v_upper",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "V",
+   "src": "B"
+  },
+  "179": {
+   "name": "ctrl_v_lower",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "V",
+   "src": "B"
+  },
+  "182": {
+   "name": "ctrl_current_a",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "A",
+   "src": "B"
+  },
+  "184": {
+   "name": "ctrl_temp_c",
+   "type": "u8",
+   "unit": "\u00b0C",
+   "src": "B"
+  },
+  "185": {
+   "name": "ctrl_version",
+   "type": "u8",
+   "src": "B"
+  },
+  "186": {
+   "name": "ctrl_manufacturer",
+   "type": "u8",
+   "src": "B"
+  },
+  "200": {
+   "name": "crank_torque_nm",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "Nm",
+   "src": "B"
+  },
+  "202": {
+   "name": "crank_rpm",
+   "type": "u16be",
+   "src": "B"
+  },
+  "204": {
+   "name": "ride_energy_wh",
+   "type": "u16be",
+   "scale": 0.1,
+   "unit": "Wh",
+   "src": "B"
+  },
+  "206": {
+   "name": "total_energy_wh",
+   "type": "u32be",
+   "scale": 0.1,
+   "unit": "Wh",
+   "src": "B"
+  },
+  "210": {
+   "name": "ride_time_s",
+   "type": "u16be",
+   "unit": "s",
+   "status": "verified-t2",
+   "src": "A,B,T2",
+   "confidence": "high",
+   "counter": true,
+   "note": "seconds since power-on; counts up once per second. counter: regwatch does not print it"
+  },
+  "212": {
+   "name": "code_string",
+   "type": "ascii",
+   "size": 6,
+   "status": "closed",
+   "sensitive": true,
+   "src": "T2",
+   "note": "six ASCII digits; looks like a display/unlock code. Never shown, logged by the decoder, or written"
+  },
+  "218": {
+   "name": "name_length",
+   "type": "u8",
+   "status": "verified-t2",
+   "src": "T2",
+   "t2": 8
+  },
+  "219": {
+   "name": "ble_name",
+   "type": "ascii",
+   "size": 8,
+   "status": "verified-t2",
+   "src": "T2",
+   "t2": "Fiido_T2",
+   "note": "length in 0xDA; longer names would run further"
+  },
+  "251": {
+   "name": "filler_fb",
+   "type": "hex",
+   "size": 5,
+   "status": "unknown",
+   "src": "T2",
+   "t2": "88 88 88 88 88"
+  }
+ },
+ "commands": {
+  "read_status": {
+   "kind": "query",
+   "status": "verified-t2",
+   "description": "Official app's main poll: 38 bytes from 0x1C (odometer..avg speed)",
+   "frame": {
+    "type": 85,
+    "n": 38,
+    "addr": 28
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 28
+    },
+    "timeout": 1.5
+   },
+   "src": "A,C",
+   "confidence": "high"
+  },
+  "read_ride_time": {
+   "kind": "query",
+   "status": "verified-t2",
+   "description": "12 bytes from 0xC8 (energy / ride time). Official app polls with read_status every ~2.5 s",
+   "frame": {
+    "type": 85,
+    "n": 12,
+    "addr": 200
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 200
+    }
+   },
+   "src": "A,B",
+   "confidence": "high"
+  },
+  "read_stats": {
+   "kind": "query",
+   "status": "verified-t2",
+   "description": "53 bytes from 0x05 (covers 0x05-0x39)",
+   "frame": {
+    "type": 85,
+    "n": 53,
+    "addr": 5
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 5
+    }
+   },
+   "src": "B"
+  },
+  "read_handshake": {
+   "kind": "query",
+   "status": "verified-t2",
+   "description": "Handshake/memory-test block B sends once per connection",
+   "frame": {
+    "type": 85,
+    "n": 13,
+    "addr": 13
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 13
+    }
+   },
+   "src": "B"
+  },
+  "read_meter": {
+   "kind": "query",
+   "status": "verified-t2",
+   "description": "Display unit versions/mode",
+   "frame": {
+    "type": 85,
+    "n": 13,
+    "addr": 96
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 96
+    }
+   },
+   "src": "B,C"
+  },
+  "read_battery": {
+   "kind": "query",
+   "status": "verified-t2",
+   "description": "Battery block",
+   "frame": {
+    "type": 85,
+    "n": 13,
+    "addr": 123
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 123
+    }
+   },
+   "src": "B,C"
+  },
+  "read_motor": {
+   "kind": "query",
+   "status": "verified-t2",
+   "frame": {
+    "type": 85,
+    "n": 12,
+    "addr": 150
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 150
+    }
+   },
+   "src": "B"
+  },
+  "read_controller": {
+   "kind": "query",
+   "status": "verified-t2",
+   "frame": {
+    "type": 85,
+    "n": 12,
+    "addr": 175
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 175
+    }
+   },
+   "src": "B"
+  },
+  "read_speed_limit": {
+   "kind": "query",
+   "status": "verified-t2",
+   "frame": {
+    "type": 85,
+    "n": 1,
+    "addr": 60
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 60
+    }
+   },
+   "src": "B"
+  },
+  "read_boost": {
+   "kind": "query",
+   "status": "verified-t2",
+   "frame": {
+    "type": 85,
+    "n": 1,
+    "addr": 82
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 82
+    }
+   },
+   "src": "B"
+  },
+  "read_display": {
+   "kind": "query",
+   "status": "verified-t2",
+   "frame": {
+    "type": 85,
+    "n": 2,
+    "addr": 87
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 87
+    }
+   },
+   "src": "B"
+  },
+  "set_assist": {
+   "kind": "set",
+   "status": "verified-t2",
+   "description": "Assist (PAS) level 0..5 (0..3 in 3-level mode). Controller must be on",
+   "frame": {
+    "type": 170,
+    "addr": 38
+   },
+   "params": [
+    {
+     "name": "level",
+     "type": "u8",
+     "min": 0,
+     "max": 5
+    }
+   ],
+   "example": "46 64 AA 01 26 03 AC",
+   "src": "A,B,C",
+   "confidence": "high"
+  },
+  "light_on": {
+   "kind": "set",
+   "status": "verified-t2",
+   "description": "Headlight on (0x27 bit 3, read-modify-write). Ignored while power is off",
+   "frame": {
+    "type": 170,
+    "addr": 39
+   },
+   "rmw": {
+    "set": 8
+   },
+   "src": "A,B,D"
+  },
+  "light_off": {
+   "kind": "set",
+   "description": "Headlight off (0x27 bit 3, read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 39
+   },
+   "rmw": {
+    "clear": 8
+   },
+   "src": "A,B,D",
+   "status": "verified-t2"
+  },
+  "power_on": {
+   "kind": "action",
+   "description": "Controller on (0x27 bit 7, read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 39
+   },
+   "rmw": {
+    "set": 128
+   },
+   "src": "A,B,C"
+  },
+  "power_off": {
+   "kind": "action",
+   "description": "Controller off and light off (0x27 bits 7 and 3, read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 39
+   },
+   "rmw": {
+    "clear": 136
+   },
+   "src": "A,B"
+  },
+  "set_state": {
+   "kind": "set",
+   "restricted": "legal",
+   "description": "Write a whole 0x27 byte. Can clear the speed-limit flag (bit 5)",
+   "frame": {
+    "type": 170,
+    "addr": 39
+   },
+   "params": [
+    {
+     "name": "value",
+     "type": "u8",
+     "min": 0,
+     "max": 255
+    }
+   ],
+   "src": "A,B,C"
+  },
+  "power_on_raw": {
+   "kind": "action",
+   "restricted": "legal",
+   "description": "C11 fixed byte 80: clears bit 5 on a T2",
+   "frame": {
+    "type": 170,
+    "addr": 39
+   },
+   "payload": "80",
+   "example": "46 64 AA 01 27 80 2E",
+   "src": "A,B,C"
+  },
+  "power_on_light_raw": {
+   "kind": "action",
+   "restricted": "legal",
+   "description": "C11 fixed byte 88: clears bit 5 on a T2",
+   "frame": {
+    "type": 170,
+    "addr": 39
+   },
+   "payload": "88",
+   "example": "46 64 AA 01 27 88 26",
+   "src": "A,B,D"
+  },
+  "power_off_raw": {
+   "kind": "action",
+   "restricted": "legal",
+   "description": "Fixed byte 00: clears bit 5",
+   "frame": {
+    "type": 170,
+    "addr": 39
+   },
+   "payload": "00",
+   "example": "46 64 AA 01 27 00 AE",
+   "src": "A"
+  },
+  "units_mph": {
+   "kind": "set",
+   "frame": {
+    "type": 170,
+    "addr": 40
+   },
+   "payload": "80",
+   "example": "46 64 AA 01 28 80 21",
+   "src": "A,B"
+  },
+  "units_kmh": {
+   "kind": "set",
+   "frame": {
+    "type": 170,
+    "addr": 40
+   },
+   "payload": "00",
+   "example": "46 64 AA 01 28 00 A1",
+   "src": "A,B"
+  },
+  "levels_5": {
+   "kind": "set",
+   "description": "5 assist levels (J0/FF write type)",
+   "frame": {
+    "type": 255,
+    "addr": 37
+   },
+   "payload": "50",
+   "example": "46 64 FF 01 25 50 A9",
+   "src": "A,B"
+  },
+  "levels_3": {
+   "kind": "set",
+   "frame": {
+    "type": 255,
+    "addr": 37
+   },
+   "payload": "30",
+   "example": "46 64 FF 01 25 30 C9",
+   "src": "A,B"
+  },
+  "horn_enable": {
+   "kind": "set",
+   "frame": {
+    "type": 170,
+    "addr": 56
+   },
+   "payload": "00",
+   "example": "46 64 AA 01 38 00 B1",
+   "src": "A,B"
+  },
+  "horn_disable": {
+   "kind": "set",
+   "frame": {
+    "type": 170,
+    "addr": 56
+   },
+   "payload": "04",
+   "example": "46 64 AA 01 38 04 B5",
+   "src": "A,B"
+  },
+  "throttle_enable": {
+   "kind": "set",
+   "restricted": "legal",
+   "frame": {
+    "type": 170,
+    "addr": 43
+   },
+   "payload": "00",
+   "example": "46 64 AA 01 2B 00 A2",
+   "src": "A,B"
+  },
+  "throttle_disable": {
+   "kind": "set",
+   "frame": {
+    "type": 170,
+    "addr": 43
+   },
+   "payload": "02",
+   "example": "46 64 AA 01 2B 02 A0",
+   "src": "A,B"
+  },
+  "speed_limit": {
+   "kind": "set",
+   "restricted": "legal",
+   "description": "0x3C speed limit; full sequence also needs 0x2C bit7 and 0x27 bit5 (see docs)",
+   "frame": {
+    "type": 170,
+    "addr": 60
+   },
+   "params": [
+    {
+     "name": "kmh",
+     "type": "u8",
+     "enum": {
+      "6": "6",
+      "25": "25",
+      "100": "100"
+     },
+     "min": 6,
+     "max": 100
+    }
+   ],
+   "src": "B"
+  },
+  "units_mph_rmw": {
+   "kind": "set",
+   "status": "experimental",
+   "description": "mph display (0x28 bit 7 set, read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 40
+   },
+   "rmw": {
+    "set": 128
+   },
+   "src": "A,B",
+   "note": "B writes 0x28 strictly as RMW on bit 7; keeps bit 6 (show total km)"
+  },
+  "units_kmh_rmw": {
+   "kind": "set",
+   "status": "experimental",
+   "description": "km/h display (0x28 bit 7 clear, read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 40
+   },
+   "rmw": {
+    "clear": 128
+   },
+   "src": "A,B",
+   "note": "RMW counterpart of units_kmh"
+  },
+  "horn_silent_rmw": {
+   "kind": "set",
+   "status": "experimental",
+   "description": "Horn/speaker silent (0x38 bit 2 set, read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 56
+   },
+   "rmw": {
+    "set": 4
+   },
+   "src": "A,B",
+   "note": "A and B write 04 = silent; RMW keeps the low-confidence turn-signal bits 1:0"
+  },
+  "horn_audible_rmw": {
+   "kind": "set",
+   "status": "experimental",
+   "description": "Horn/speaker audible (0x38 bits 3:2 clear, read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 56
+   },
+   "rmw": {
+    "clear": 12
+   },
+   "src": "A,B",
+   "note": "A and B write 00 = audible"
+  },
+  "throttle_disable_rmw": {
+   "kind": "set",
+   "status": "experimental",
+   "description": "Throttle off (0x2B bit 1 set, read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 43
+   },
+   "rmw": {
+    "set": 2
+   },
+   "src": "A,B",
+   "note": "B does RMW; keeps bit 6 (bike guard, closed) and bit 5. Turning the throttle off is the legal direction, so not restricted"
+  },
+  "throttle_enable_rmw": {
+   "kind": "set",
+   "status": "experimental",
+   "restricted": "legal",
+   "description": "Throttle on (0x2B bit 1 clear, read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 43
+   },
+   "rmw": {
+    "clear": 2
+   },
+   "src": "A,B",
+   "note": "RMW counterpart of throttle_enable (bit 1 is inverted: clear = throttle enabled)"
+  },
+  "key_sound_off": {
+   "kind": "set",
+   "status": "experimental",
+   "description": "Key beeps off (0x2C bit 4 set, read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 44
+   },
+   "rmw": {
+    "set": 16
+   },
+   "src": "A,B",
+   "note": "bit 4 is inverted (set = key sound off). RMW keeps bit 7 (6 km/h flag) and bit 6"
+  },
+  "key_sound_on": {
+   "kind": "set",
+   "status": "experimental",
+   "description": "Key beeps on (0x2C bit 4 clear, read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 44
+   },
+   "rmw": {
+    "clear": 16
+   },
+   "src": "A,B",
+   "note": "see key_sound_off"
+  },
+  "pas_6kmh_limit_on": {
+   "kind": "set",
+   "status": "experimental",
+   "restricted": "legal",
+   "description": "0x2C bit 7 set (6 km/h throttle restriction / PAS limit flag, read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 44
+   },
+   "rmw": {
+    "set": 128
+   },
+   "src": "B",
+   "note": "step 1 of B's speed-limit sequence. B: clearing this bit makes the BMS set 0x3C = 25 by itself"
+  },
+  "pas_6kmh_limit_off": {
+   "kind": "set",
+   "status": "experimental",
+   "restricted": "legal",
+   "description": "0x2C bit 7 clear (read-modify-write)",
+   "frame": {
+    "type": 170,
+    "addr": 44
+   },
+   "rmw": {
+    "clear": 128
+   },
+   "src": "B",
+   "note": "see pas_6kmh_limit_on"
+  },
+  "rocket_mode_on": {
+   "kind": "set",
+   "status": "experimental",
+   "restricted": "legal",
+   "description": "Rocket/boost: clear 0x27 bit 5 (speed-limit flag), read-modify-write",
+   "frame": {
+    "type": 170,
+    "addr": 39
+   },
+   "rmw": {
+    "clear": 32
+   },
+   "src": "A,03",
+   "note": "A: rocket mode is bit 5 clear while powered. B: valid states are 0x3C=100 with the flag off, or 6/25 with it on, so the bike may reject or rewrite this"
+  },
+  "rocket_mode_off": {
+   "kind": "set",
+   "status": "experimental",
+   "restricted": "legal",
+   "description": "Rocket/boost off: set 0x27 bit 5 (speed-limit flag), read-modify-write",
+   "frame": {
+    "type": 170,
+    "addr": 39
+   },
+   "rmw": {
+    "set": 32
+   },
+   "src": "A,03",
+   "note": "restores the T2's EU state bit; restricted because it is part of the speed-limit sequence"
+  },
+  "auto_screen_off_on": {
+   "kind": "set",
+   "status": "experimental",
+   "description": "Display auto-off on (0x39 bit 3 set, FF write, read-modify-write)",
+   "frame": {
+    "type": 255,
+    "addr": 57
+   },
+   "rmw": {
+    "set": 8,
+    "clear": 224
+   },
+   "src": "B",
+   "note": "B: 0x39 latches only with FF writes, and bits 7:5 must be written as 0. Low confidence"
+  },
+  "auto_screen_off_off": {
+   "kind": "set",
+   "status": "experimental",
+   "description": "Display auto-off off (0x39 bit 3 clear, FF write, read-modify-write)",
+   "frame": {
+    "type": 255,
+    "addr": 57
+   },
+   "rmw": {
+    "clear": 232
+   },
+   "src": "B",
+   "note": "see auto_screen_off_on"
+  },
+  "set_display_brightness": {
+   "kind": "set",
+   "status": "experimental",
+   "description": "Display brightness 0x57 (FF write)",
+   "frame": {
+    "type": 255,
+    "addr": 87
+   },
+   "params": [
+    {
+     "name": "level",
+     "type": "u8",
+     "min": 0,
+     "max": 255
+    }
+   ],
+   "src": "B",
+   "note": "B: experimental, value range unknown (T2 reads 0). Read back to see what the bike keeps"
+  },
+  "set_boost_level": {
+   "kind": "set",
+   "status": "experimental",
+   "restricted": "legal",
+   "description": "PAS boost level 0x52",
+   "frame": {
+    "type": 170,
+    "addr": 82
+   },
+   "params": [
+    {
+     "name": "level",
+     "type": "u8",
+     "min": 0,
+     "max": 255
+    }
+   ],
+   "src": "B",
+   "note": "B saw no effect; T2 reads 6. Restricted because a boost level may raise assist beyond pedelec rules (inf)"
+  },
+  "read_block_00": {
+   "kind": "query",
+   "status": "experimental",
+   "description": "28 bytes from 0x00 (fiido-open polls this; meaning unknown)",
+   "frame": {
+    "type": 85,
+    "n": 28,
+    "addr": 0
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 0
+    }
+   },
+   "src": "C",
+   "note": "read only. C calls it a speed table; the T2 returns the 0x00 pattern and the handshake block"
+  },
+  "read_block_53": {
+   "kind": "query",
+   "status": "experimental",
+   "description": "4 bytes from 0x53 (fiido-open polls this; meaning unknown)",
+   "frame": {
+    "type": 85,
+    "n": 4,
+    "addr": 83
+   },
+   "response": {
+    "match": {
+     "type": 170,
+     "addr": 83
+    }
+   },
+   "src": "C",
+   "note": "read only. C labels it state?"
+  },
+  "bike_guard_on": {
+   "kind": "set",
+   "closed": true,
+   "description": "Anti-theft guard (0x2B bit6). Official app does an extra unlock step that is not public",
+   "src": "B"
+  },
+  "pair_companion": {
+   "kind": "pairing",
+   "closed": true,
+   "description": "Register 0x09: MAC of the proximity-unlock companion (watch). Security-related",
+   "src": "B"
+  }
+ },
+ "probe": {
+  "field": "addr",
+  "frame": {
+   "type": 85,
+   "n": 16
+  },
+  "range": [
+   0,
+   240
+  ],
+  "step": 16
+ },
+ "safety": {
+  "forbidden_services": [
+   "00010203-0405-0607-0809-0a0b0c0d1912",
+   "FE59"
+  ],
+  "forbidden_characteristics": [
+   "00010203-0405-0607-0809-0a0b0c0d2b12"
+  ]
+ },
+ "mock": {
+  "name": "Fiido_MOCK",
+  "services": [
+   {
+    "uuid": "1800",
+    "characteristics": [
+     {
+      "uuid": "2A00",
+      "properties": [
+       "read"
+      ],
+      "value": "Fiido_MOCK",
+      "text": true
+     }
+    ]
+   },
+   {
+    "uuid": "00010203-0405-0607-0809-0a0b0c0dffe0",
+    "characteristics": [
+     {
+      "uuid": "00010203-0405-0607-0809-0a0b0c0dffe2",
+      "properties": [
+       "write-without-response",
+       "write"
+      ],
+      "handle": 16
+     },
+     {
+      "uuid": "00010203-0405-0607-0809-0a0b0c0dffe1",
+      "properties": [
+       "notify"
+      ],
+      "handle": 18
+     }
+    ]
+   },
+   {
+    "uuid": "00010203-0405-0607-0809-0a0b0c0d1912",
+    "characteristics": [
+     {
+      "uuid": "00010203-0405-0607-0809-0a0b0c0d2b12",
+      "properties": [
+       "read",
+       "write-without-response"
+      ]
+     }
+    ]
+   }
+  ],
+  "register_memory": {
+   "notify": "00010203-0405-0607-0809-0a0b0c0dffe1",
+   "mtu_chunk": 20,
+   "seed": [
+    "46 64 AA 26 1C 00 01 26 EC 00 1A 00 00 0F 50 05 80 00 00 00 00 E0 64 7B 02 48 1E 0F 00 00 00 00 00 00 00 00 00 19 04 01 75 00 90 E4",
+    "46 64 AA 0D 0D 00 00 15 16 17 18 19 20 21 22 23 24 25 9C",
+    "46 64 AA 0D 7B 01 01 00 74 01 E0 00 00 00 00 00 00 00 6B",
+    "46 64 AA 0C AF 01 D3 00 00 00 00 00 00 00 00 12 01 EA",
+    "46 64 AA 0C 96 01 00 00 00 00 01 18 00 00 01 5E 00 55",
+    "46 64 AA 0C C8 00 00 00 00 00 00 00 00 00 00 00 39 75",
+    "46 64 AA 0D 60 20 28 00 00 00 00 00 37 00 00 00 00 00 DA"
+   ],
+   "ticking": [
+    210
+   ]
+  }
+ }
+}
